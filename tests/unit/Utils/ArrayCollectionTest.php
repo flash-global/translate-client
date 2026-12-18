@@ -16,9 +16,7 @@ class ArrayCollectionTest extends Unit
 {
     public function testToStringMagicMethod()
     {
-        $obj = $this->getMockBuilder(stdClass::class)
-            ->setMethods(['__toString'])
-            ->getMock();
+        $obj = $this->createMock(\Stringable::class);
 
         $obj->expects($this->once())
             ->method('__toString')

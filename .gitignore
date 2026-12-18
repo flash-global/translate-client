@@ -5,3 +5,5 @@ data
 !tests/data
 translations
 .idea
+tests/_support/_generated
+composer.lock

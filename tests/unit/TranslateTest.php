@@ -2,7 +2,8 @@
 
 namespace Tests\Fei\Service\Translate\Client;
 
-use Codeception\Util\Stub;
+use Codeception\Stub;
+use Codeception\Stub\Expected;
 use FastRoute\Dispatcher;
 use Fei\ApiClient\RequestDescriptor;
 use Fei\ApiClient\ResponseDescriptor;
@@ -19,6 +20,7 @@ use Fei\Service\Translate\Entity\I18nString;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
+use Psr\Http\Message\StreamInterface;
 use ZipArchive;
 
 /**
@@ -28,6 +30,8 @@ use ZipArchive;
  */
 class TranslateTest extends TestCase
 {
+    use \LegacyAttributeAssertions;
+
     public function testConstructorWhenConfigFileNotFound()
     {
         $this->expectException(TranslateException::class);
@@ -40,13 +44,13 @@ class TranslateTest extends TestCase
     public function testBuildDesfaultSubscriptionWhenNoServerInTheConfig()
     {
         $translate = Stub::make(Translate::class, [
-            'getConfig' => Stub::once(function () {
+            'getConfig' => Expected::once(function () {
                 return [];
             }),
-            'getBaseUrl' => Stub::once(function () {
+            'getBaseUrl' => Expected::once(function () {
                 return 'base-url';
             }),
-            'subscribe' => Stub::once(function () {
+            'subscribe' => Expected::once(function () {
                 return true;
             })
         ]);
@@ -59,7 +63,7 @@ class TranslateTest extends TestCase
     public function testBuildDesfaultSubscriptionWhenServerIsInTheConfig()
     {
         $translate = Stub::make(Translate::class, [
-            'getConfig' => Stub::once(function () {
+            'getConfig' => Expected::once(function () {
                 return [
                     'servers' => [
                         'fake-url' => [],
@@ -67,10 +71,10 @@ class TranslateTest extends TestCase
                     ]
                 ];
             }),
-            'getBaseUrl' => Stub::once(function () {
+            'getBaseUrl' => Expected::once(function () {
                 return 'base-url';
             }),
-            'subscribe' => Stub::exactly(2, function () {
+            'subscribe' => Expected::exactly(2, function () {
                 return true;
             })
         ]);
@@ -96,9 +100,9 @@ class TranslateTest extends TestCase
             'getConfig' => [
               'lock_file' => 'lock-fake'
             ],
-            'importConfig' => Stub::once(),
-            'checkWritableDirectories' => Stub::once(),
-            'buildDefaultSubscription' => Stub::once(function () {
+            'importConfig' => Expected::once(),
+            'checkWritableDirectories' => Expected::once(),
+            'buildDefaultSubscription' => Expected::once(function () {
                 return true;
             })
         ]);
@@ -114,8 +118,8 @@ class TranslateTest extends TestCase
             'getConfig' => [
               'subscribe_lock' => dirname(__DIR__) . '/data/lock_file'
             ],
-            'importConfig' => Stub::once(),
-            'checkWritableDirectories' => Stub::atLeastOnce(),
+            'importConfig' => Expected::once(),
+            'checkWritableDirectories' => Expected::atLeastOnce(),
         ]);
 
         $result = $translate->subscribe();
@@ -138,12 +142,12 @@ class TranslateTest extends TestCase
     public function testSubscribeWhenServerIsSetButNoUrlSetInTheConfig()
     {
         $translate = Stub::make(Translate::class, [], [
-            'setBaseUrl' => Stub::once(),
-            'checkTransport' => Stub::once(),
-            'importConfig' => Stub::once(),
-            'checkWritableDirectories' => Stub::once(),
-            'notify' => Stub::once(),
-            'getConfig' => Stub::once(function () {
+            'setBaseUrl' => Expected::once(),
+            'checkTransport' => Expected::once(),
+            'importConfig' => Expected::once(),
+            'checkWritableDirectories' => Expected::once(),
+            'notify' => Expected::once(),
+            'getConfig' => Expected::once(function () {
                 return ['lock_file' => 'fake-lock'];
             }),
         ]);
@@ -151,22 +155,22 @@ class TranslateTest extends TestCase
 
     public function testSubscribeWhenServerAndUrlAreSet()
     {
-        $responseMock = $this->getMockBuilder(ResponseDescriptor::class)->setMethods(['getBody'])->getMock();
+        $responseMock = $this->getMockBuilder(ResponseDescriptor::class)->onlyMethods(['getBody'])->getMock();
         $responseMock->expects($this->once())->method('getBody')->willReturn('true');
 
         $translate = Stub::make(Translate::class, [
-            'setBaseUrl' => Stub::once(),
-            'checkTransport' => Stub::once(),
-            'createLockFile' => Stub::once(),
-            'checkWritableDirectories' => Stub::once(),
-            'getConfig' => Stub::once(function () {
+            'setBaseUrl' => Expected::once(),
+            'checkTransport' => Expected::once(),
+            'createLockFile' => Expected::once(),
+            'checkWritableDirectories' => Expected::once(),
+            'getConfig' => Expected::once(function () {
                 return [
                     'url' => 'fake-url',
                     'lock_file' => 'fake-lock_file',
                     'subscribe_lock' => 'fake-lock_file'
                 ];
             }),
-            'send' => Stub::once(function () use ($responseMock) {
+            'send' => Expected::once(function () use ($responseMock) {
                 return $responseMock;
             }),
         ]);
@@ -178,21 +182,21 @@ class TranslateTest extends TestCase
 
     public function testUnsubscribeWhenServerIsNotNull()
     {
-        $responseMock = $this->getMockBuilder(ResponseDescriptor::class)->setMethods(['getBody'])->getMock();
+        $responseMock = $this->getMockBuilder(ResponseDescriptor::class)->onlyMethods(['getBody'])->getMock();
         $responseMock->expects($this->once())->method('getBody')->willReturn('true');
 
         $file = dirname(__DIR__) . '/data/fake-lock';
         $translate = Stub::make(Translate::class, [
-            'getConfig' => Stub::once(function () use ($file) {
+            'getConfig' => Expected::once(function () use ($file) {
                 return [
                     'url' => 'fake-url',
                     'lock_file' => $file
                 ];
             }),
-            'setBaseUrl' => Stub::once(),
-            'checkWritableDirectories' => Stub::once(),
-            'checkTransport' => Stub::once(),
-            'send' => Stub::once(function () use ($responseMock) {
+            'setBaseUrl' => Expected::once(),
+            'checkWritableDirectories' => Expected::once(),
+            'checkTransport' => Expected::once(),
+            'send' => Expected::once(function () use ($responseMock) {
                 return $responseMock;
             })
         ]);
@@ -201,7 +205,7 @@ class TranslateTest extends TestCase
 
         $results = $translate->unsubscribe('server');
 
-        $this->assertFileNotExists($file);
+        $this->assertFileDoesNotExist($file);
         $this->assertTrue($results);
     }
 
@@ -211,7 +215,7 @@ class TranslateTest extends TestCase
             return 'fake-cb';
         };
 
-        $dispatcherMock = $this->getMockBuilder(Dispatcher::class)->setMethods(['dispatch'])->getMock();
+        $dispatcherMock = $this->getMockBuilder(Dispatcher::class)->onlyMethods(['dispatch'])->getMock();
         $dispatcherMock->expects($this->once())->method('dispatch')->willReturn([Dispatcher::FOUND, $cb]);
 
         $translate = Stub::make(Translate::class, [
@@ -223,22 +227,22 @@ class TranslateTest extends TestCase
 
     public function testUnsubscribeWhenServerIsNullAndNoServerIsNSetInTheConfig()
     {
-        $responseMock = $this->getMockBuilder(ResponseDescriptor::class)->setMethods(['getBody'])->getMock();
+        $responseMock = $this->getMockBuilder(ResponseDescriptor::class)->onlyMethods(['getBody'])->getMock();
         $responseMock->expects($this->once())->method('getBody')->willReturn('true');
 
         $translate = Stub::make(Translate::class, [
-            'checkTransport' => Stub::once(),
+            'checkTransport' => Expected::once(),
             'checkWritableDirectories' => true,
-            'getConfig' => Stub::atLeastOnce(function () {
+            'getConfig' => Expected::atLeastOnce(function () {
                 return [
                     'url' => 'fake-url',
                     'lock_file' => 'fake-lock_file'
                 ];
             }),
-            'getBaseUrl' => Stub::exactly(2, function () {
+            'getBaseUrl' => Expected::exactly(2, function () {
                 return 'fake-url';
             }),
-            'send' => Stub::once(function () use ($responseMock) {
+            'send' => Expected::once(function () use ($responseMock) {
                 return $responseMock;
             })
         ]);
@@ -251,9 +255,9 @@ class TranslateTest extends TestCase
     public function testUnsubscribeWhenNoUrlIsConfiguredInTheConfig()
     {
         $translate = Stub::make(Translate::class, [
-            'checkTransport' => Stub::once(),
+            'checkTransport' => Expected::once(),
             'checkWritableDirectories' => true,
-            'getConfig' => Stub::atLeastOnce(function () {
+            'getConfig' => Expected::atLeastOnce(function () {
                 return [];
             }),
         ]);
@@ -271,13 +275,13 @@ class TranslateTest extends TestCase
         $data = $this->getValidI18nString()->toArray();
 
         $transport = $this->createMock(SyncTransportInterface::class);
-        $transport->expects($this->once())->method('send')->withConsecutive(
-            [
-                $this->callback(function (RequestDescriptor $requestDescriptor) use (&$request1) {
-                    return $request1 = $requestDescriptor;
-                })
-            ]
-        )->willReturnOnConsecutiveCalls(
+        $transport->expects($this->once())->method('send')->with(
+            $this->callback(function (RequestDescriptor $requestDescriptor) use (&$request1) {
+                $request1 = $requestDescriptor;
+
+                return true;
+            })
+        )->willReturn(
             (new ResponseDescriptor())->setBody(json_encode([
                 "data" => $data,
                 "meta" => [
@@ -785,7 +789,7 @@ class TranslateTest extends TestCase
 
         $translate = $this->getMockBuilder(Translate::class)
             ->disableOriginalConstructor()
-            ->setMethods(['getConfig'])
+            ->onlyMethods(['getConfig'])
             ->getMock();
 
         $translate->expects($this->once())
@@ -811,7 +815,7 @@ class TranslateTest extends TestCase
 
         $translate = $this->getMockBuilder(Translate::class)
             ->disableOriginalConstructor()
-            ->setMethods(['getConfig'])
+            ->onlyMethods(['getConfig'])
             ->getMock();
 
         $translate->expects($this->once())
@@ -837,7 +841,7 @@ class TranslateTest extends TestCase
 
         $translate = $this->getMockBuilder(Translate::class)
             ->disableOriginalConstructor()
-            ->setMethods(['getConfig'])
+            ->onlyMethods(['getConfig'])
             ->getMock();
 
         $translate->expects($this->once())
@@ -861,7 +865,7 @@ class TranslateTest extends TestCase
         /** @var Translate|MockObject $translate */
         $translate = $this->getMockBuilder(Translate::class)
             ->disableOriginalConstructor()
-            ->setMethods(['getTranslations', 'domain', 'lang'])
+            ->onlyMethods(['getTranslations', 'domain', 'lang'])
             ->getMock();
 
         $translate->expects($this->once())
@@ -901,7 +905,7 @@ class TranslateTest extends TestCase
         /** @var Translate|MockObject $translate */
         $translate = $this->getMockBuilder(Translate::class)
             ->disableOriginalConstructor()
-            ->setMethods(['getTranslations', 'domain', 'lang'])
+            ->onlyMethods(['getTranslations', 'domain', 'lang'])
             ->getMock();
 
         $translate->expects($this->once())
@@ -937,7 +941,7 @@ class TranslateTest extends TestCase
         /** @var Translate|MockObject $translate */
         $translate = $this->getMockBuilder(Translate::class)
             ->disableOriginalConstructor()
-            ->setMethods(['getTranslations', 'domain', 'lang', 'getLogger', 'getConfig'])
+            ->onlyMethods(['getTranslations', 'domain', 'lang', 'getLogger', 'getConfig'])
             ->getMock();
 
         $translate->expects($this->once())
@@ -975,17 +979,21 @@ class TranslateTest extends TestCase
             ->with($fixtureLang)
             ->willReturn($fixtureLang);
 
-        $translate->expects($this->at(3))
+        $calls = [];
+        $translate->expects($this->exactly(2))
             ->method('getTranslations')
-            ->with($fixtureDomain, $fixtureLang)
-            ->willThrowException(new TranslateException());
+            ->willReturnCallback(function ($domain, $lang) use (&$calls, $fixtureTranslation) {
+                $calls[] = [$domain, $lang];
 
-        $translate->expects($this->at(4))
-            ->method('getTranslations')
-            ->with($fixtureDomain, $fallbackLang)
-            ->willReturn($fixtureTranslation);
+                if (count($calls) === 1) {
+                    throw new TranslateException();
+                }
+
+                return $fixtureTranslation;
+            });
 
         $this->assertEquals($expected, $translate->translate($fixtureKey, $fixtureDomain, $fixtureLang));
+        $this->assertEquals([[$fixtureDomain, $fixtureLang], [$fixtureDomain, $fallbackLang]], $calls);
     }
 
     /**
@@ -1010,7 +1018,7 @@ class TranslateTest extends TestCase
         /** @var Translate|MockObject $translate */
         $translate = $this->getMockBuilder(Translate::class)
             ->disableOriginalConstructor()
-            ->setMethods(['getTranslations', 'domain', 'lang', 'getConfig'])
+            ->onlyMethods(['getTranslations', 'domain', 'lang', 'getConfig'])
             ->getMock();
 
         $translate->expects($this->once())
@@ -1052,7 +1060,6 @@ class TranslateTest extends TestCase
 
         $class = new \ReflectionClass('Fei\Service\Translate\Client\Translate');
         $method = $class->getMethod('domainHierarchy');
-        $method->setAccessible(true);
 
         $this->assertEquals(
             ['/test/sub-test/sub-sub-test', '/test/sub-test', '/test', '/'],
@@ -1090,7 +1097,6 @@ class TranslateTest extends TestCase
 
         $class = new \ReflectionClass('Fei\Service\Translate\Client\Translate');
         $method = $class->getMethod('domainHierarchy');
-        $method->setAccessible(true);
 
         $this->assertEquals(
             [],
@@ -1117,7 +1123,6 @@ class TranslateTest extends TestCase
     {
         $reflection = new \ReflectionClass($object);
         $method = $reflection->getMethod($name);
-        $method->setAccessible(true);
 
         return $method->invokeArgs($object, $args);
     }
@@ -1166,7 +1171,7 @@ class TranslateTest extends TestCase
         ];
 
         $translate = $this->getMockBuilder(Translate::class)
-            ->setMethods(['getConfig'])
+            ->onlyMethods(['getConfig'])
             ->disableOriginalConstructor()
             ->getMock();
 
@@ -1187,7 +1192,7 @@ class TranslateTest extends TestCase
         ];
 
         $translate = $this->getMockBuilder(Translate::class)
-            ->setMethods(['getConfig'])
+            ->onlyMethods(['getConfig'])
             ->disableOriginalConstructor()
             ->getMock();
 
@@ -1209,7 +1214,7 @@ class TranslateTest extends TestCase
         ];
 
         $translate = $this->getMockBuilder(Translate::class)
-            ->setMethods(['getConfig'])
+            ->onlyMethods(['getConfig'])
             ->disableOriginalConstructor()
             ->getMock();
 
@@ -1254,7 +1259,7 @@ class TranslateTest extends TestCase
 
         $translate = $this->getMockBuilder(Translate::class)
             ->disableOriginalConstructor()
-            ->setMethods(['getConfig'])
+            ->onlyMethods(['getConfig'])
             ->getMock();
 
         $translate->expects($this->once())
@@ -1281,9 +1286,7 @@ class TranslateTest extends TestCase
 
         $requestDescriptorMock = $this->createMock(ResponseDescriptor::class);
 
-        $bodyMock = $this->getMockBuilder(ResponseInterface::class)
-            ->setMethods(['getContents'])
-            ->getMockForAbstractClass();
+        $bodyMock = $this->createMock(StreamInterface::class);
 
         $bodyMock->expects($this->once())
             ->method('getContents')
@@ -1295,7 +1298,7 @@ class TranslateTest extends TestCase
 
         $translate = $this->getMockBuilder(Translate::class)
             ->disableOriginalConstructor()
-            ->setMethods(['setBaseUrl', 'buildQueryNamespaces', 'buildUrl', 'send', 'manageUpdateFile'])
+            ->onlyMethods(['setBaseUrl', 'buildQueryNamespaces', 'buildUrl', 'send', 'manageUpdateFile'])
             ->getMock();
 
         $translate->expects($this->once())
@@ -1331,7 +1334,7 @@ class TranslateTest extends TestCase
     public function testFetchAllLocked()
     {
         $translate = $this->getMockBuilder(Translate::class)
-            ->setMethods(['lockFileExpired'])
+            ->onlyMethods(['lockFileExpired'])
             ->disableOriginalConstructor()
             ->getMock();
 
@@ -1349,7 +1352,7 @@ class TranslateTest extends TestCase
     public function testFetchAllNoServer()
     {
         $translate = $this->getMockBuilder(Translate::class)
-            ->setMethods(['lockFileExpired', 'checkTransport', 'getConfig'])
+            ->onlyMethods(['lockFileExpired', 'checkTransport', 'getConfig'])
             ->disableOriginalConstructor()
             ->getMock();
 
@@ -1386,7 +1389,7 @@ class TranslateTest extends TestCase
         ];
 
         $translate = $this->getMockBuilder(Translate::class)
-            ->setMethods(['lockFileExpired', 'checkTransport', 'getConfig', 'fetchAllByServer', 'createLockFile'])
+            ->onlyMethods(['lockFileExpired', 'checkTransport', 'getConfig', 'fetchAllByServer', 'createLockFile'])
             ->disableOriginalConstructor()
             ->getMock();
 

@@ -19,8 +19,8 @@ use Fei\Service\Translate\Client\Utils\Pattern;
 use Fei\Service\Translate\Entity\I18nString;
 use Fei\Service\Translate\Validator\I18nStringValidator;
 use Guzzle\Http\Exception\BadResponseException;
+use Laminas\HttpHandlerRunner\Emitter\SapiEmitter;
 use Psr\Http\Message\ResponseInterface;
-use Zend\Diactoros\Response;
 use ZipArchive;
 
 /**
@@ -136,7 +136,7 @@ class Translate extends AbstractApiClient implements TranslateInterface
         $servers = isset($config['servers']) ? $config['servers'] : null;
 
         if (null === $servers) {
-            $servers = [$this->getBaseUrl() => []];
+            $servers = [(string) $this->getBaseUrl() => []];
         }
 
         foreach ($servers as $server => $options) {
@@ -656,7 +656,7 @@ class Translate extends AbstractApiClient implements TranslateInterface
     protected function initDispatcher()
     {
         $config = $this->getConfig();
-        $url = parse_url($config['url']);
+        $url = parse_url($config['url'] ?? '');
 
         if (!empty($url['path'])) {
             $this->setDispatcher(
@@ -717,7 +717,7 @@ class Translate extends AbstractApiClient implements TranslateInterface
             throw new \LogicException(sprintf('Headers already sent in %s on line %d', $file, $line));
         }
         if ($this->getResponse()) {
-            (new Response\SapiEmitter())->emit($this->getResponse());
+            (new SapiEmitter())->emit($this->getResponse());
             exit();
         }
     }
