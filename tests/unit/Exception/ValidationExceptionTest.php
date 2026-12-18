@@ -14,6 +14,8 @@ use Fei\Service\Translate\Client\Utils\Pattern;
  */
 class ValidationExceptionTest extends Unit
 {
+    use \LegacyAttributeAssertions;
+
     public function testErrorsAccessors()
     {
         $errors = ['err1', 'err2'];

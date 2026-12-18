@@ -1,12 +1,18 @@
 language: php
 
+# Lowest supported PHP version and the migration target.
 php:
-  - 7.0
-  - 7.1
-  - 7.2
+  - 8.4
+  - 8.5
+
+# Temporary, until the shared Travis PR is merged: take the shared scripts and
+# imports from its branch. Switch both back to master afterwards.
+env:
+  global:
+    - shared_travis_branch=feat/php-8.6
 
 import:
-  - source: flash-global/travis-public:common.yml@master
+  - source: flash-global/travis-public:common.yml@feat/php-8.6
     mode: deep_merge_append
-  - source: flash-global/travis-public:php/common.yml@master
+  - source: flash-global/travis-public:php/common.yml@feat/php-8.6
     mode: deep_merge_append
