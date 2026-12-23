@@ -1,9 +1,9 @@
 language: php
 
+# Lowest supported PHP version and the migration target.
 php:
-  - 7.0
-  - 7.1
-  - 7.2
+  - 8.4
+  - 8.5
 
 import:
   - source: flash-global/travis-public:common.yml@master

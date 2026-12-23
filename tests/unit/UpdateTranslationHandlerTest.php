@@ -2,7 +2,8 @@
 namespace Tests\Fei\Service\Translate\Client;
 
 use Codeception\Test\Unit;
-use Codeception\Util\Stub;
+use Codeception\Stub;
+use Codeception\Stub\Expected;
 use Fei\Service\Translate\Client\Exception\TranslateException;
 use Fei\Service\Translate\Client\UpdateTranslationHandler;
 use Guzzle\Tests\Service\Mock\Command\Sub\Sub;
@@ -15,6 +16,14 @@ use ZipArchive;
  */
 class UpdateTranslationHandlerTest extends Unit
 {
+    protected function tearDown(): void
+    {
+        // Codeception 5 no longer backs up and restores the superglobals between tests
+        unset($_POST['body'], $_GET['getInfos']);
+
+        parent::tearDown();
+    }
+
     public function testUpdateTranslationHandlerIsCallable()
     {
         $obj = Stub::make(UpdateTranslationHandler::class, [
@@ -26,14 +35,14 @@ class UpdateTranslationHandlerTest extends Unit
     public function testInvokeMethodWhenDataPathExists()
     {
         $handler = Stub::make(UpdateTranslationHandler::class, [
-            'getConfig' => Stub::once(function () {
+            'getConfig' => Expected::once(function () {
                 return [
                     'data_path' => 'fake-path'
                 ];
             }),
-            'setConfig' => Stub::once(),
-            'importConfig' => Stub::once(),
-            'importArchive' => Stub::once()
+            'setConfig' => Expected::once(),
+            'importConfig' => Expected::once(),
+            'importArchive' => Expected::once()
         ]);
 
         $_POST['body'] = 'fake-body';
@@ -43,15 +52,15 @@ class UpdateTranslationHandlerTest extends Unit
     public function testInvokeMethodWhenDataPathDoesNotExists()
     {
         $handler = Stub::make(UpdateTranslationHandler::class, [
-            'getConfig' => Stub::once(),
+            'getConfig' => Expected::once(),
             'importConfig' => function () {
                 throw new TranslateException();
             },
-            'setConfig' => Stub::once(),
-            'importArchive' => Stub::never()
+            'setConfig' => Expected::once(),
+            'importArchive' => Expected::never()
         ]);
 
-        $this->setExpectedException(TranslateException::class);
+        $this->expectException(TranslateException::class);
 
         $_POST['body'] = 'fake-body';
         $handler->__construct([]);
@@ -77,13 +86,13 @@ class UpdateTranslationHandlerTest extends Unit
         $path = dirname(__DIR__) . '/data/translate/archive';
 
         $handler = Stub::make(UpdateTranslationHandler::class, [
-            'importFiles' => Stub::once(),
+            'importFiles' => Expected::once(),
             'getConfig' => [
                 'translations_path' => $path . '/tmp_path',
                 'lock_file' => dirname(__FILE__) . '/fake-lock'
             ],
-            'importConfig' => Stub::once(),
-            'createLockFile' => Stub::once(),
+            'importConfig' => Expected::once(),
+            'createLockFile' => Expected::once(),
         ]);
 
         $body = base64_encode(file_get_contents($path . '/one.zip'));
@@ -95,8 +104,8 @@ class UpdateTranslationHandlerTest extends Unit
     public function testImportFiles()
     {
         $handler = Stub::make(UpdateTranslationHandler::class, [
-            'createDirectory' => Stub::exactly(3),
-            'copyFile' => Stub::exactly(4),
+            'createDirectory' => Expected::exactly(3),
+            'copyFile' => Expected::exactly(4),
         ]);
 
         $dir = dirname(__DIR__) . '/data/tmp_dir/a/b/c';
@@ -184,19 +193,18 @@ class UpdateTranslationHandlerTest extends Unit
 
         $handler = $this->getMockBuilder(UpdateTranslationHandler::class)
             ->disableOriginalConstructor()
-            ->setMethods(null)
+            ->onlyMethods([])
             ->getMock();
 
         $this->assertFileExists($dir);
         $this->invokeNonPublicMethod($handler, 'rmdir', [$base . '/a']);
-        $this->assertFileNotExists($dir);
+        $this->assertFileDoesNotExist($dir);
     }
 
     protected function invokeNonPublicMethod($object, $name, array $args = [])
     {
         $reflection = new \ReflectionClass($object);
         $method = $reflection->getMethod($name);
-        $method->setAccessible(true);
 
         return $method->invokeArgs($object, $args);
     }

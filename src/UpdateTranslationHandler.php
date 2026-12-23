@@ -4,7 +4,7 @@ namespace Fei\Service\Translate\Client;
 use Fei\Service\Translate\Client\Exception\TranslateException;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
-use Zend\Diactoros\Response;
+use Laminas\Diactoros\Response;
 
 /**
  * Class UpdateTranslationHandler
