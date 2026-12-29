@@ -293,6 +293,12 @@ class Translate extends AbstractApiClient implements TranslateInterface
         }
 
         $lockFileContent = file_get_contents($config['lock_file']);
+
+        // another request is writing the lock file, so it is already refreshing the translations
+        if (!is_numeric($lockFileContent)) {
+            return false;
+        }
+
         $dateCreateLockFile = new DateTime();
         $dateCreateLockFile->setTimestamp($lockFileContent);
         $dateCreateLockFile->add(new DateInterval('PT24H'));
