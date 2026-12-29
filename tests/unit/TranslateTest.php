@@ -1226,6 +1226,28 @@ class TranslateTest extends TestCase
         unlink($fixtureFile);
     }
 
+    public function testLockFileExpiredEmptyFile()
+    {
+        $fixtureFile = __DIR__ . '/test.lock';
+        file_put_contents($fixtureFile, '');
+
+        $fixtureConfig = [
+            'lock_file' => $fixtureFile
+        ];
+
+        $translate = $this->getMockBuilder(Translate::class)
+            ->onlyMethods(['getConfig'])
+            ->disableOriginalConstructor()
+            ->getMock();
+
+        $translate->expects($this->once())
+            ->method('getConfig')
+            ->willReturn($fixtureConfig);
+
+        $this->assertFalse($this->invokeNonPublicMethod($translate, 'lockFileExpired'));
+        unlink($fixtureFile);
+    }
+
 
     public function testBuildQueryNamespaces()
     {
